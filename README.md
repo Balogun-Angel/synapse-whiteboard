@@ -2,8 +2,6 @@
 
 A real-time collaborative whiteboard platform that enables users to create secure whiteboards, share invite links, and draw together in real time.
 
-🌐 **Live Demo:** http://3.14.84.70
-
 ---
 
 ## ✨ Features
@@ -16,7 +14,7 @@ A real-time collaborative whiteboard platform that enables users to create secur
 * 👥 Live room participation and user presence
 * ⚡ Redis-powered WebSocket scaling
 * 🐳 Dockerized application architecture
-* ☁️ AWS EC2 deployment with Nginx and PM2
+* ☁️ CD via GitHub Actions to AWS EC2, with Nginx and PM2
 
 ---
 
@@ -45,6 +43,7 @@ A real-time collaborative whiteboard platform that enables users to create secur
 * AWS EC2
 * Nginx
 * PM2
+* GitHub Actions (CD to AWS EC2)
 
 ---
 
