@@ -63,10 +63,6 @@ type RoomUsersUpdatedPayload = {
   users: RoomUserPresence[];
 };
 
-type RoomLeftPayload = {
-  roomId: string;
-};
-
 type RoomUserPresence = {
   userId: string;
   connectionCount: number;
@@ -110,7 +106,15 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
   const undoneStrokesRef = useRef<StrokePayload[]>([]);
   const pendingLocalStrokesRef = useRef<StrokePayload[]>([]);
   const pendingServerUndoMatchesRef = useRef<string[]>([]);
-  const currentUserPresenceKeyRef = useRef("");
+  const [currentUserPresenceKey] = useState(() => {
+    try {
+      const authUser = JSON.parse(localStorage.getItem("authUser") ?? "null") as { id?: string } | null;
+      return authUser && typeof authUser.id === "string" && authUser.id ? `user:${authUser.id}` : "";
+    } catch {
+      return "";
+    }
+  });
+  const currentUserPresenceKeyRef = useRef(currentUserPresenceKey);
   const hasAutoJoinedRef = useRef(false);
 
   const composeRenderableStrokes = (strokes: StrokePayload[]) => {
@@ -179,18 +183,6 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
   }, [initialRoomId, isConnected]);
 
   useEffect(() => {
-    const authUserRaw = localStorage.getItem("authUser");
-    if (authUserRaw) {
-      try {
-        const authUser = JSON.parse(authUserRaw) as { id?: string };
-        if (typeof authUser.id === "string" && authUser.id) {
-          currentUserPresenceKeyRef.current = `user:${authUser.id}`;
-        }
-      } catch {
-        currentUserPresenceKeyRef.current = "";
-      }
-    }
-
     const accessToken =
       localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY) ||
       localStorage.getItem("synapse_access_token");
@@ -238,7 +230,7 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
       setRoomStatus(message);
     });
 
-    newSocket.on("room-left", (_payload: RoomLeftPayload) => {
+    newSocket.on("room-left", () => {
       resetRoomState("Left room");
     });
 
@@ -377,7 +369,7 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
     };
   }, []);
 
-  const drawLineSegment = (
+  function drawLineSegment(
     context: CanvasRenderingContext2D,
     prevX: number,
     prevY: number,
@@ -385,7 +377,7 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
     y: number,
     color: string,
     size: number,
-  ) => {
+  ) {
     if (prevX === x && prevY === y) {
       context.fillStyle = color;
       context.beginPath();
@@ -402,14 +394,14 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
     context.lineCap = "round";
     context.lineJoin = "round";
     context.stroke();
-  };
+  }
 
-  const drawStroke = (
+  function drawStroke(
     context: CanvasRenderingContext2D,
     points: Point[],
     color: string,
     size: number,
-  ) => {
+  ) {
     if (points.length === 0) {
       return;
     }
@@ -433,9 +425,9 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
     context.lineCap = "round";
     context.lineJoin = "round";
     context.stroke();
-  };
+  }
 
-  const redrawFromStrokes = (strokes: StrokePayload[]) => {
+  function redrawFromStrokes(strokes: StrokePayload[]) {
     clearCanvasLocal();
 
     const canvas = canvasRef.current;
@@ -451,7 +443,7 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
     for (const stroke of strokes) {
       drawStroke(context, stroke.points, stroke.color, stroke.brushSize);
     }
-  };
+  }
 
   const handleJoinRoom = () => {
     const trimmedRoomId = roomInput.trim();
@@ -700,7 +692,7 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
     }
   };
 
-  const clearCanvasLocal = () => {
+  function clearCanvasLocal() {
     const canvas = canvasRef.current;
     if (!canvas) {
       return;
@@ -712,13 +704,13 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
     }
 
     context.clearRect(0, 0, canvas.width, canvas.height);
-  };
+  }
 
   const displayedUsers = roomUsers.length
     ? roomUsers.map((user, index) => ({
         id: user.userId,
         label:
-          user.userId === currentUserPresenceKeyRef.current
+          user.userId === currentUserPresenceKey
             ? "You"
             : `User ${index + 1}`,
       }))
@@ -745,7 +737,7 @@ function App({ onLogout, initialRoomId = "" }: AppProps) {
               {displayedUsers.map((user, index) => (
                 <div
                   key={user.id}
-                  className={`user-row${user.id === currentUserPresenceKeyRef.current || (index === 0 && displayedUsers.length === 1) ? " user-row--active" : ""}`}
+                  className={`user-row${user.id === currentUserPresenceKey || (index === 0 && displayedUsers.length === 1) ? " user-row--active" : ""}`}
                 >
                   <div className="user-avatar">{user.label.charAt(0)}</div>
                   <span className="user-name">{user.label}</span>
