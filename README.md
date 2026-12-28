@@ -18,6 +18,10 @@ A real-time collaborative whiteboard platform that enables users to create secur
 
 ---
 
+## 📈 How It Scales
+
+Each server instance only holds the WebSocket connections of the users connected to it, so a single instance cannot broadcast a drawing stroke to everyone in a room. Synapse uses the Socket.IO Redis adapter with pub/sub: when one instance receives a stroke, it publishes the event to Redis, and every other instance receives it and forwards it to its own connected users. That way rooms stay in sync no matter which instance a user landed on, and the backend can run as multiple instances behind Nginx.
+
 ## 🛠️ Tech Stack
 
 ### Frontend
@@ -98,6 +102,10 @@ REDIS_URL=redis://redis:6379
 ```
 
 ---
+
+## 🧩 A Hard Problem: Keeping Every Canvas in Sync
+
+Real-time drawing breaks in subtle ways: strokes arrive out of order, users join mid-drawing, and private rooms need password checks before anyone sees the canvas. I handled room membership and presence on the server, gated private rooms behind passwords and invite links, and used Redis pub/sub so events reach users across instances instead of only the ones sharing a single server.
 
 ## 🔮 Future Improvements
 
